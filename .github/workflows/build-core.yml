@@ -221,6 +221,20 @@ jobs:
             ls -l output 2>/dev/null
           } >> output/netplay-diag.txt 2>&1 || true
           cat output/netplay-diag.txt
+      - name: m92 直接编核心并捞出 wasm
+        if: always() && github.event.inputs.core == 'fbneo_m92'
+        run: |
+          set -x
+          cd compile/fbneo_m92/src/burner/libretro || exit 0
+          source "$GITHUB_WORKSPACE/emsdk/emsdk_env.sh" >/dev/null 2>&1 || true
+          emmake make -f Makefile platform=emscripten SUBSET=m92 -j"$(nproc)" 2>&1 | tail -30
+          echo "--- 本目录里的产物 ---"
+          ls -l *.wasm *.js *.bc 2>/dev/null || echo "(本目录没有)"
+          mkdir -p "$GITHUB_WORKSPACE/output/m92"
+          cp -v ./*_libretro.wasm "$GITHUB_WORKSPACE/output/m92/" 2>/dev/null || true
+          cp -v ./*_libretro.js "$GITHUB_WORKSPACE/output/m92/" 2>/dev/null || true
+          echo "--- output/m92 ---"
+          ls -l "$GITHUB_WORKSPACE/output/m92" || true
       - name: 上传产物
         if: always()
         uses: actions/upload-artifact@v4
@@ -239,6 +253,7 @@ jobs:
             compile/RetroArch/*_libretro.js
             compile/RetroArch/*_libretro.wasm
             compile/RetroArch/*_libretro.js.mem
+            output/m92/*
             output/reports/**
             output/logs/**
             compile/build.json
