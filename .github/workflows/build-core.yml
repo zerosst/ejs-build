@@ -263,6 +263,22 @@ jobs:
           cp -f fbneo_m92_libretro.wasm fbneo_m92_libretro.js "$GITHUB_WORKSPACE/output/m92/" 2>/dev/null
           cp -f /tmp/m92emcc.log "$GITHUB_WORKSPACE/output/m92/" 2>/dev/null
           ls -l "$GITHUB_WORKSPACE/output/m92"
+      - name: 抢胶水 重链并保留 js
+        if: always()
+        run: |
+          set +e
+          CORE=${{ github.event.inputs.core }}
+          cd "$GITHUB_WORKSPACE/compile/RetroArch" || exit 0
+          source "$GITHUB_WORKSPACE/emsdk/emsdk_env.sh" >/dev/null 2>&1
+          ls -l libretro_emscripten.a 2>/dev/null || cp -f ../$CORE/src/burner/libretro/${CORE}_libretro_emscripten.bc libretro_emscripten.a
+          emmake make -f Makefile.emulatorjs HAVE_7ZIP=1 HAVE_CHD=1 HAVE_THREADS=0 PTHREAD_POOL_SIZE=0 ASYNC=0 HAVE_OPENGLES3=1 STACK_SIZE=4194304 INITIAL_HEAP=134217728 HAVE_AL=0 HAVE_RWEBAUDIO=1 LIGHT_DEBUG=0 TARGET=${CORE}_libretro.js -j"$(nproc)" > /tmp/relink.log 2>&1
+          echo "RELINK_EXIT=$?"
+          tail -15 /tmp/relink.log
+          ls -l ${CORE}_libretro.js ${CORE}_libretro.wasm 2>/dev/null || echo "(缺文件)"
+          mkdir -p "$GITHUB_WORKSPACE/output/core"
+          cp -f ${CORE}_libretro.js ${CORE}_libretro.wasm "$GITHUB_WORKSPACE/output/core/" 2>/dev/null
+          cp -f /tmp/relink.log "$GITHUB_WORKSPACE/output/core/" 2>/dev/null
+          ls -l "$GITHUB_WORKSPACE/output/core"
       - name: 上传产物
         if: always()
         uses: actions/upload-artifact@v4
@@ -282,6 +298,7 @@ jobs:
             compile/RetroArch/*_libretro.wasm
             compile/RetroArch/*_libretro.js.mem
             output/m92/*
+            output/core/*
             output/reports/**
             output/logs/**
             compile/build.json
