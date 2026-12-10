@@ -206,7 +206,7 @@ jobs:
           } >> output/netplay-diag.txt 2>&1 || true
           cat output/netplay-diag.txt || true
 
-      - name: 取证: 产物到底在哪
+      - name: 取证 产物到底在哪
         if: always()
         run: |
           {
