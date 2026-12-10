@@ -242,6 +242,9 @@ jobs:
       - name: m92 直接用 emcc 链接
         if: always() && github.event.inputs.core == 'fbneo_m92'
         run: |
+          echo "(跳过 核心 .bc 无 _main, 由 RetroArch 前端提供; 交给 build.sh 打包)"
+          ls -l compile/RetroArch/EmulatorJS/data/cores/ 2>/dev/null || echo "(data/cores 不存在)"
+          exit 0
           set +e
           set -x
           source "$GITHUB_WORKSPACE/emsdk/emsdk_env.sh" >/dev/null 2>&1
