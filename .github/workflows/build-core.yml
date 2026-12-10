@@ -226,24 +226,27 @@ jobs:
             ls -l output 2>/dev/null
           } >> output/netplay-diag.txt 2>&1 || true
           cat output/netplay-diag.txt
-      - name: m92 链接取证并抓 wasm
+      - name: m92 重编 bc 再真实链接
         if: always() && github.event.inputs.core == 'fbneo_m92'
         run: |
           set -x
-          cd "$GITHUB_WORKSPACE/compile/RetroArch" || exit 0
           source "$GITHUB_WORKSPACE/emsdk/emsdk_env.sh" >/dev/null 2>&1 || true
-          ls -l ../fbneo_m92/src/burner/libretro/*.bc 2>/dev/null || echo "(没有 .bc)"
-          cp -f ../fbneo_m92/src/burner/libretro/fbneo_m92_libretro_emscripten.bc libretro_emscripten.a || true
-          ls -l libretro_emscripten.a 2>/dev/null || echo "(没有 .a)"
+          cd "$GITHUB_WORKSPACE/compile/fbneo_m92/src/burner/libretro" || exit 0
+          emmake make -f Makefile platform=emscripten SUBSET=m92 -j"$(nproc)" > /tmp/m92core.log 2>&1
+          echo "CORE_MAKE_EXIT=$?"
+          ls -l ./*.bc 2>/dev/null || echo "(core make 没出 .bc)"
+          cd "$GITHUB_WORKSPACE/compile/RetroArch" || exit 0
+          cp -f ../fbneo_m92/src/burner/libretro/fbneo_m92_libretro_emscripten.bc libretro_emscripten.a || echo "(copy .a 失败)"
+          ls -l libretro_emscripten.a 2>/dev/null || true
           emmake make -f Makefile.emulatorjs V=1 HAVE_7ZIP=1 HAVE_CHD=1 HAVE_THREADS=0 PTHREAD_POOL_SIZE=0 ASYNC=0 HAVE_OPENGLES3=1 STACK_SIZE=4194304 INITIAL_HEAP=134217728 HAVE_AL=0 HAVE_RWEBAUDIO=1 LIGHT_DEBUG=0 TARGET=fbneo_m92_libretro.js -j"$(nproc)" > /tmp/m92link.log 2>&1
-          echo "MAKE_EXIT=$?"
-          echo "--- 真实链接命令与报错(尾部 60 行) ---"
-          tail -60 /tmp/m92link.log
-          echo "--- 目录里的产物 ---"
-          ls -l fbneo_m92_libretro.* 2>/dev/null || echo "(还是没有)"
+          echo "LINK_MAKE_EXIT=$?"
+          echo "--- 链接日志尾部 ---"
+          tail -40 /tmp/m92link.log
+          echo "--- 产物 ---"
+          ls -l fbneo_m92_libretro.* 2>/dev/null || echo "(没有)"
           mkdir -p "$GITHUB_WORKSPACE/output/m92"
           cp -f fbneo_m92_libretro.wasm fbneo_m92_libretro.js "$GITHUB_WORKSPACE/output/m92/" 2>/dev/null || true
-          cp -f /tmp/m92link.log "$GITHUB_WORKSPACE/output/m92/" || true
+          cp -f /tmp/m92link.log /tmp/m92core.log "$GITHUB_WORKSPACE/output/m92/" 2>/dev/null || true
           ls -l "$GITHUB_WORKSPACE/output/m92" || true
       - name: 上传产物
         if: always()
