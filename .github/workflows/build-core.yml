@@ -206,6 +206,21 @@ jobs:
           } >> output/netplay-diag.txt 2>&1 || true
           cat output/netplay-diag.txt || true
 
+      - name: 取证: 产物到底在哪
+        if: always()
+        run: |
+          {
+            echo "=== 取证: 产物在哪 ==="
+            echo "--- compile 下的 *_libretro.* ---"
+            find compile -maxdepth 5 -name '*_libretro.*' 2>/dev/null | head -20
+            echo "--- 全树 .data / .wasm(排除 emsdk) ---"
+            find . \( -name '*.data' -o -name '*.wasm' \) 2>/dev/null | grep -v emsdk | head -20
+            echo "--- data/cores 目录 ---"
+            ls -l compile/RetroArch/EmulatorJS/data/cores/ 2>/dev/null || echo "(目录不存在)"
+            echo "--- output ---"
+            ls -l output 2>/dev/null
+          } >> output/netplay-diag.txt 2>&1 || true
+          cat output/netplay-diag.txt
       - name: 上传产物
         if: always()
         uses: actions/upload-artifact@v4
