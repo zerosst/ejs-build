@@ -219,9 +219,11 @@ jobs:
             output/*.txt
             output/logs/*
             output/reports/*
-            compile/RetroArch/EmulatorJS/data/cores/fbalpha2012_cps1*
-            compile/RetroArch/emulatorjs/fbalpha2012_cps1*
-            compile/RetroArch/fbalpha2012_cps1*
+            compile/RetroArch/EmulatorJS/data/cores/*
+            compile/RetroArch/emulatorjs/*
+            compile/RetroArch/*_libretro.js
+            compile/RetroArch/*_libretro.wasm
+            compile/RetroArch/*_libretro.js.mem
             output/reports/**
             output/logs/**
             compile/build.json
