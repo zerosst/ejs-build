@@ -138,6 +138,11 @@ jobs:
           grep -n 'target),' "compile/$CORE/makefile.libretro" | head -8
           grep -c 'PolyGameMaster' "compile/$CORE/gamelist.txt" || echo '(gamelist 无 PGM 行)'
 
+      - name: 预建 core-temp 目录
+        if: always()
+        run: |
+          mkdir -p compile/RetroArch/emulatorjs/core-temp/normal                    compile/RetroArch/emulatorjs/core-temp/threads                    compile/RetroArch/emulatorjs/core-temp/legacy                    compile/RetroArch/emulatorjs/core-temp/legacyThreads
+          ls -ld compile/RetroArch/emulatorjs/core-temp/* || true
       - name: 构建核心
         run: |
           source emsdk/emsdk_env.sh
