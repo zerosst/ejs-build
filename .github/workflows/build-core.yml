@@ -138,6 +138,19 @@ jobs:
           grep -n 'target),' "compile/$CORE/makefile.libretro" | head -8
           grep -c 'PolyGameMaster' "compile/$CORE/gamelist.txt" || echo '(gamelist 无 PGM 行)'
 
+      - name: 预置 RetroArch 树
+        if: always()
+        run: |
+          set -e
+          mkdir -p compile
+          if [ ! -f compile/RetroArch/Makefile.emulatorjs ]; then
+            rm -rf compile/RetroArch
+            for i in 1 2 3; do
+              git clone --depth 1 https://github.com/EmulatorJS/RetroArch.git compile/RetroArch && break || sleep 8
+            done
+          fi
+          ls -l compile/RetroArch/Makefile.emulatorjs compile/RetroArch/emulatorjs/build-emulatorjs.sh
+          echo "✔ RetroArch 树完整"
       - name: 预建 core-temp 目录
         if: always()
         run: |
