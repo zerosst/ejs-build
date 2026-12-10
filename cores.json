@@ -1315,5 +1315,22 @@
     },
     "license": "license.txt",
     "repo": "https://github.com/EmulatorJS/azahar"
+  },
+  {
+    "name": "fbneo_m92",
+    "extensions": [
+      "zip"
+    ],
+    "makeoptions": {
+      "arguments": [
+        "SUBSET=m92"
+      ],
+      "buildpath": "./src/burner/libretro",
+      "makescript": "Makefile"
+    },
+    "options": {},
+    "save": false,
+    "license": "src/license.txt",
+    "repo": "https://github.com/zerosst/FBNeo"
   }
 ]
