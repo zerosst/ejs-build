@@ -238,10 +238,12 @@ jobs:
           cd "$GITHUB_WORKSPACE/compile/RetroArch" || exit 0
           cp -f ../fbneo_m92/src/burner/libretro/fbneo_m92_libretro_emscripten.bc libretro_emscripten.a || echo "(copy .a 失败)"
           ls -l libretro_emscripten.a 2>/dev/null || true
+          set +e
           emmake make -f Makefile.emulatorjs V=1 HAVE_7ZIP=1 HAVE_CHD=1 HAVE_THREADS=0 PTHREAD_POOL_SIZE=0 ASYNC=0 HAVE_OPENGLES3=1 STACK_SIZE=4194304 INITIAL_HEAP=134217728 HAVE_AL=0 HAVE_RWEBAUDIO=1 LIGHT_DEBUG=0 TARGET=fbneo_m92_libretro.js -j"$(nproc)" > /tmp/m92link.log 2>&1
-          echo "LINK_MAKE_EXIT=$?"
+          RC=$?
+          echo "LINK_MAKE_EXIT=$RC"
           echo "--- 链接日志尾部 ---"
-          tail -40 /tmp/m92link.log
+          cat /tmp/m92link.log | tail -60
           echo "--- 产物 ---"
           ls -l fbneo_m92_libretro.* 2>/dev/null || echo "(没有)"
           mkdir -p "$GITHUB_WORKSPACE/output/m92"
