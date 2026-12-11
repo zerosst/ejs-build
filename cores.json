@@ -863,7 +863,7 @@
     "options": {},
     "save": false,
     "license": "src/license.txt",
-    "repo": "https://github.com/EmulatorJS/FBNeo"
+    "repo": "https://github.com/zerosst/FBNeo"
   },
   {
     "name": "mednafen_psx_hw",
