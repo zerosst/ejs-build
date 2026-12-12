@@ -156,6 +156,29 @@ jobs:
         run: |
           mkdir -p compile/RetroArch/emulatorjs/core-temp/normal                    compile/RetroArch/emulatorjs/core-temp/threads                    compile/RetroArch/emulatorjs/core-temp/legacy                    compile/RetroArch/emulatorjs/core-temp/legacyThreads
           ls -ld compile/RetroArch/emulatorjs/core-temp/* || true
+      # ★★ fbneo_m92：**子集必须按子集重生成 driverlist.h**。
+      #   仓库里预生成的那份是全量（一万多个 BurnDrv）⇒ burn.o 会把它们全部 extern 进来，
+      #   链接期一堆 `undefined symbol: BurnDrvMSX_xxx / BurnSpec007xxx`
+      #   （2026-12-12 run 48978610126 实测：RELINK_EXIT=1，就是这个）。
+      #   PGM 那条老路也是这么修的（见上面 fbalpha2012_pgm 分支的 gamelist.pl 那行）。
+      #   ⚠️ 必须放在 build.sh **之前**：build.sh 看到 compile/fbneo_m92 已存在就不再 clone，
+      #      编 bc 时用的就是我们收敛过的驱动表。
+      - name: 准备 fbneo_m92 源码 + 按子集重生成驱动表
+        if: always() && github.event.inputs.core == 'fbneo_m92'
+        run: |
+          set -e
+          mkdir -p compile
+          if [ ! -d compile/fbneo_m92 ]; then
+            git clone --depth 1 https://github.com/zerosst/FBNeo.git compile/fbneo_m92
+          fi
+          cd compile/fbneo_m92
+          echo "--- 重生成 driverlist.h（只喂 M92 的驱动文件）---"
+          perl src/dep/scripts/gamelist.pl -o src/dep/generated/driverlist.h -l gamelist.txt src/burn/drv/irem/d_m92.cpp
+          echo "drivers in table: $(grep -c BurnDrv src/dep/generated/driverlist.h || true)"
+          grep -q BurnDrvleaguemn src/dep/generated/driverlist.h || { echo "❌ leaguemn 不在驱动表里"; exit 1; }
+          if grep -q BurnDrvMSX src/dep/generated/driverlist.h; then echo "❌ 驱动表还是全量(含 MSX)"; exit 1; fi
+          echo "✔ 驱动表已按 M92 收敛"
+
       - name: 构建核心
         run: |
           source emsdk/emsdk_env.sh
