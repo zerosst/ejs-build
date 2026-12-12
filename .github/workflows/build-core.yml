@@ -294,6 +294,33 @@ jobs:
           cd "$GITHUB_WORKSPACE/compile/RetroArch" || exit 0
           source "$GITHUB_WORKSPACE/emsdk/emsdk_env.sh" >/dev/null 2>&1
           ls -l libretro_emscripten.a 2>/dev/null || cp -f ../$CORE/src/burner/libretro/${CORE}_libretro_emscripten.bc libretro_emscripten.a
+          # ★★ 补线程/视频线程的**空实现**（EJS 的 RetroArch fork 把
+          #   libretro-common/concurrency/{lock,semaphore,threads}.c 删了，但
+          #   libretro-common/queues/{task_queue,message_queue}.c 还在调用它们
+          #   ⇒ 链接期被 -s ERROR_ON_UNDEFINED_SYMBOLS=0 **静默置空**
+          #   ⇒ 运行时 emscripten_mainloop 第一句 task_queue_check() 就
+          #      `abort: missing function: slock_new`（2026-12-12 真机实测）。
+          #   HAVE_THREADS=0 时这些操作本来就该是 no-op（单线程不需要锁），
+          #   给空实现既消掉 null 又不改变行为。
+          {
+            echo 'void *slock_new(void) { return 0; }'
+            echo 'void slock_free(void *s) { (void)s; }'
+            echo 'void slock_lock(void *s) { (void)s; }'
+            echo 'void slock_unlock(void *s) { (void)s; }'
+            echo 'void *scond_new(void) { return 0; }'
+            echo 'void scond_free(void *s) { (void)s; }'
+            echo 'void scond_signal(void *s) { (void)s; }'
+            echo 'void scond_wait(void *s) { (void)s; }'
+            echo 'int scond_wait_timeout(void *s, unsigned int t) { (void)s; (void)t; return 0; }'
+            echo 'void *sthread_create(void *f, void *a) { (void)f; (void)a; return 0; }'
+            echo 'void sthread_join(void *t) { (void)t; }'
+            echo 'unsigned long sthread_get_current_thread_id(void) { return 0; }'
+            echo 'void video_init_thread(void) {}'
+            echo 'void video_thread_font_init(void) {}'
+            echo 'void video_thread_texture_handle(void) {}'
+          } > /tmp/stub_threads.c
+          emcc -c /tmp/stub_threads.c -o /tmp/stub_threads.o && emar rcs libretro_emscripten.a /tmp/stub_threads.o \
+            && echo "✔ stub_threads.o 已并入 libretro_emscripten.a"
           emmake make -f Makefile.emulatorjs HAVE_7ZIP=1 HAVE_CHD=1 HAVE_THREADS=0 PTHREAD_POOL_SIZE=0 ASYNC=0 HAVE_OPENGLES3=0 STACK_SIZE=4194304 INITIAL_HEAP=134217728 HAVE_AL=0 HAVE_RWEBAUDIO=1 LIGHT_DEBUG=0 TARGET=${CORE}_libretro.js -j"$(nproc)" > /tmp/relink.log 2>&1
           echo "RELINK_EXIT=$?"
           tail -15 /tmp/relink.log
