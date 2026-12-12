@@ -294,7 +294,7 @@ jobs:
           cd "$GITHUB_WORKSPACE/compile/RetroArch" || exit 0
           source "$GITHUB_WORKSPACE/emsdk/emsdk_env.sh" >/dev/null 2>&1
           ls -l libretro_emscripten.a 2>/dev/null || cp -f ../$CORE/src/burner/libretro/${CORE}_libretro_emscripten.bc libretro_emscripten.a
-          emmake make -f Makefile.emulatorjs HAVE_7ZIP=1 HAVE_CHD=1 HAVE_THREADS=0 PTHREAD_POOL_SIZE=0 ASYNC=0 HAVE_OPENGLES3=1 STACK_SIZE=4194304 INITIAL_HEAP=134217728 HAVE_AL=0 HAVE_RWEBAUDIO=1 LIGHT_DEBUG=0 TARGET=${CORE}_libretro.js -j"$(nproc)" > /tmp/relink.log 2>&1
+          emmake make -f Makefile.emulatorjs HAVE_7ZIP=1 HAVE_CHD=1 HAVE_THREADS=0 PTHREAD_POOL_SIZE=0 ASYNC=0 HAVE_OPENGLES3=0 STACK_SIZE=4194304 INITIAL_HEAP=134217728 HAVE_AL=0 HAVE_RWEBAUDIO=1 LIGHT_DEBUG=0 TARGET=${CORE}_libretro.js -j"$(nproc)" > /tmp/relink.log 2>&1
           echo "RELINK_EXIT=$?"
           tail -15 /tmp/relink.log
           ls -l ${CORE}_libretro.js ${CORE}_libretro.wasm 2>/dev/null || echo "(缺文件)"
@@ -302,6 +302,18 @@ jobs:
           cp -f ${CORE}_libretro.js ${CORE}_libretro.wasm "$GITHUB_WORKSPACE/output/core/" 2>/dev/null
           cp -f /tmp/relink.log "$GITHUB_WORKSPACE/output/core/" 2>/dev/null
           ls -l "$GITHUB_WORKSPACE/output/core"
+      # ★ 只传核心本体（wasm+js，~6.5MB）—— 整包 artifact 有 31MB（含 4 个 .data 变体），
+      #   本地压 brotli 时下载极慢（实测 9 分钟没下完）。这一份专门给本地打包用。
+      - name: 上传核心本体（wasm+js）
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: core-body-${{ github.event.inputs.core }}
+          if-no-files-found: warn
+          path: |
+            output/core/*_libretro.wasm
+            output/core/*_libretro.js
+
       - name: 上传产物
         if: always()
         uses: actions/upload-artifact@v4
