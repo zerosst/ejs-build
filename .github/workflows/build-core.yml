@@ -318,6 +318,8 @@ jobs:
             echo 'void video_init_thread(void) {}'
             echo 'void video_thread_font_init(void) {}'
             echo 'void video_thread_texture_handle(void) {}'
+            echo 'void audio_init_thread(void) {}'
+            echo 'void audio_thread_init(void) {}'
           } > /tmp/stub_threads.c
           emcc -c /tmp/stub_threads.c -o /tmp/stub_threads.o && emar rcs libretro_emscripten.a /tmp/stub_threads.o \
             && echo "✔ stub_threads.o 已并入 libretro_emscripten.a"
