@@ -179,6 +179,25 @@ jobs:
           if grep -q BurnDrvMSX src/dep/generated/driverlist.h; then echo "❌ 驱动表还是全量(含 MSX)"; exit 1; fi
           echo "✔ 驱动表已按 M92 收敛"
 
+      # ★ fbneo_cps12：CPS1 + CPS2 全量驱动（含 knightsc 这类 2006 年以后的中文 hack）。
+      #   为什么用 REGEN_HEADERS=1 而不是像 m92 那样手工喂 gamelist.pl：
+      #     cps12 的 SOURCES_CXX 有几十个文件，手工维护必漏；make 自己按 SUBSET 变量重生成最可靠。
+      - name: 准备 fbneo_cps12 源码 + 编子集
+        if: always() && github.event.inputs.core == 'fbneo_cps12'
+        run: |
+          set +e
+          mkdir -p compile
+          if [ ! -d compile/fbneo_cps12 ]; then
+            git clone --depth 1 https://github.com/zerosst/FBNeo.git compile/fbneo_cps12
+          fi
+          cd compile/fbneo_cps12/src/burner/libretro || exit 1
+          source "$GITHUB_WORKSPACE/emsdk/emsdk_env.sh" >/dev/null 2>&1
+          emmake make -f Makefile platform=emscripten SUBSET=cps12 REGEN_HEADERS=1 -j"$(nproc)" > /tmp/cps12core.log 2>&1
+          echo "CORE_MAKE_EXIT=$?"
+          tail -60 /tmp/cps12core.log
+          ls -l fbneo_cps12_libretro_emscripten.bc 2>/dev/null || echo "(没有 bc)"
+          echo "driverlist 条数: $(grep -c BurnDrv src/dep/generated/driverlist.h 2>/dev/null || echo 0)"
+
       - name: 构建核心
         run: |
           source emsdk/emsdk_env.sh
