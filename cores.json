@@ -1332,5 +1332,22 @@
     "save": false,
     "license": "src/license.txt",
     "repo": "https://github.com/zerosst/FBNeo"
+  },
+  {
+    "name": "fbneo_cps12",
+    "extensions": [
+      "zip"
+    ],
+    "makeoptions": {
+      "arguments": [
+        "SUBSET=cps12"
+      ],
+      "buildpath": "./src/burner/libretro",
+      "makescript": "Makefile"
+    },
+    "options": {},
+    "save": false,
+    "license": "src/license.txt",
+    "repo": "https://github.com/zerosst/FBNeo"
   }
 ]
